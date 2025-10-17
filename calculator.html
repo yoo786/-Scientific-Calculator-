@@ -1,0 +1,166 @@
+ <!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Scientific Calculator — Chand</title>
+  <style>
+    :root{
+      --bg:#0f1720;
+      --panel:#111827;
+      --accent:#38bdf8;
+      --muted:#9ca3af;
+      --glass: rgba(255,255,255,0.1);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,"Noto Sans",sans-serif;background:linear-gradient(180deg,#071124 0%,#0b1b2a 100%);color:#e6eef6}
+    .app{max-width:900px;margin:20px auto;padding:16px;display:flex;flex-direction:row;gap:16px}
+    .topbar{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+    .clock{padding:8px 12px;border-radius:8px;background:var(--glass);font-weight:600}
+    .title{font-size:18px;color:var(--muted)}
+    .calculator{flex:2;display:flex;flex-direction:column;gap:10px;background:rgba(255,255,255,0.05);padding:16px;border-radius:12px;box-shadow:0 6px 22px rgba(2,6,23,0.6)}
+    .display{background:#0b1220;padding:12px;border-radius:8px;min-height:70px;display:flex;flex-direction:column;justify-content:center}
+    .expression{font-size:20px;color:var(--muted);min-height:22px;word-break:break-all}
+    .result{font-size:28px;font-weight:700;color:var(--accent);min-height:32px}
+    .controls{display:flex;flex-direction:column;gap:8px}
+    .row{display:flex;gap:8px}
+    .btn{flex:1;padding:14px;border-radius:8px;border:0;background:rgba(255,255,255,0.1);color:inherit;font-size:16px;cursor:pointer}
+    .btn:hover{background:rgba(255,255,255,0.2)}
+    .btn:active{transform:translateY(1px)}
+    .history{flex:1;background:rgba(255,255,255,0.05);padding:10px;border-radius:12px;overflow-y:auto;max-height:500px}
+    .history h3{text-align:center;color:var(--accent);margin-top:0}
+    .history-item{border-bottom:1px solid rgba(255,255,255,0.1);padding:4px 0;font-size:14px}
+    .notes{text-align:center;color:var(--muted);font-size:13px;margin-top:10px}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="left">
+      <header class="topbar">
+        <div id="clock" class="clock">00:00:00</div>
+        <h1 class="title">Scientific Calculator</h1>
+      </header>
+
+      <main class="calculator">
+        <div class="display">
+          <div id="expression" class="expression">0</div>
+          <div id="result" class="result"></div>
+        </div>
+
+        <div class="controls">
+          <div class="row">
+            <button class="btn" data-action="clear">C</button>
+            <button class="btn" data-action="back">⌫</button>
+            <button class="btn" data-input="(">(</button>
+            <button class="btn" data-input=")">)</button>
+            <button class="btn" data-input="^">^</button>
+          </div>
+          <div class="row">
+            <button class="btn" data-input="sin(">sin</button>
+            <button class="btn" data-input="cos(">cos</button>
+            <button class="btn" data-input="tan(">tan</button>
+            <button class="btn" data-input="log(">log</button>
+            <button class="btn" data-input="sqrt(">√</button>
+          </div>
+          <div class="row">
+            <button class="btn" data-input="7">7</button>
+            <button class="btn" data-input="8">8</button>
+            <button class="btn" data-input="9">9</button>
+            <button class="btn" data-input="/">÷</button>
+            <button class="btn" data-input="%">%</button>
+          </div>
+          <div class="row">
+            <button class="btn" data-input="4">4</button>
+            <button class="btn" data-input="5">5</button>
+            <button class="btn" data-input="6">6</button>
+            <button class="btn" data-input="*">×</button>
+            <button class="btn" data-input="pi">π</button>
+          </div>
+          <div class="row">
+            <button class="btn" data-input="1">1</button>
+            <button class="btn" data-input="2">2</button>
+            <button class="btn" data-input="3">3</button>
+            <button class="btn" data-input="-">−</button>
+            <button class="btn" data-input="e">e</button>
+          </div>
+          <div class="row">
+            <button class="btn" data-input="0">0</button>
+            <button class="btn" data-input=".">.</button>
+            <button class="btn" data-input="+">+</button>
+            <button class="btn" data-action="equals">=</button>
+            <button class="btn" data-action="clearall">AC</button>
+          </div>
+        </div>
+      </main>
+      <footer class="notes">Advanced mode with history • Engineer ready</footer>
+    </div>
+
+    <div class="history" id="history">
+      <h3>History</h3>
+    </div>
+  </div>
+
+  <script>
+    const clockEl = document.getElementById('clock');
+    const exprEl = document.getElementById('expression');
+    const resEl = document.getElementById('result');
+    const historyEl = document.getElementById('history');
+
+    let expr = '';
+
+    function updateClock(){
+      const now = new Date();
+      const h = String(now.getHours()).padStart(2,'0');
+      const m = String(now.getMinutes()).padStart(2,'0');
+      const s = String(now.getSeconds()).padStart(2,'0');
+      clockEl.textContent = `${h}:${m}:${s}`;
+    }
+    setInterval(updateClock,1000);
+    updateClock();
+
+    function setExpression(v){expr=v;exprEl.textContent=v||'0';}
+
+    function factorial(n){return n<=1?1:n*factorial(n-1);}
+
+    function evaluateExpression(){
+      try {
+        let s = expr
+          .replace(/\^/g,'**')
+          .replace(/pi/g,'Math.PI')
+          .replace(/e/g,'Math.E')
+          .replace(/sqrt\(/g,'Math.sqrt(')
+          .replace(/sin\(/g,'Math.sin(')
+          .replace(/cos\(/g,'Math.cos(')
+          .replace(/tan\(/g,'Math.tan(')
+          .replace(/log\(/g,'Math.log10(')
+          .replace(/%/g,'/100');
+        const result = Function(`return (${s})`)();
+        resEl.textContent = result;
+        addToHistory(expr, result);
+      } catch(e){resEl.textContent='Error';}
+    }
+
+    function addToHistory(expression, result){
+      const div = document.createElement('div');
+      div.className='history-item';
+      div.textContent = `${expression} = ${result}`;
+      historyEl.appendChild(div);
+      historyEl.scrollTop = historyEl.scrollHeight;
+    }
+
+    document.querySelectorAll('.btn').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        const input=btn.dataset.input;
+        const action=btn.dataset.action;
+        if(input){expr+=input;setExpression(expr);}
+        if(action){
+          if(action==='clear')setExpression('');
+          if(action==='clearall'){expr='';resEl.textContent='';setExpression('');}
+          if(action==='back'){expr=expr.slice(0,-1);setExpression(expr);}
+          if(action==='equals')evaluateExpression();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
